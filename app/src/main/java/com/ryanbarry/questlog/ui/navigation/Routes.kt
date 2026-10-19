@@ -22,3 +22,6 @@ data class SessionEditorRoute(val gameId: Long, val sessionId: Long = NEW_ID)
 
 @Serializable
 object StatsRoute
+
+@Serializable
+object CameraRoute

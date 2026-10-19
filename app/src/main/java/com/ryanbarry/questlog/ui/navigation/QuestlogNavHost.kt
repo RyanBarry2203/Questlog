@@ -8,6 +8,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.ryanbarry.questlog.AppContainer
+import com.ryanbarry.questlog.ui.camera.CameraRoute
+import com.ryanbarry.questlog.ui.camera.CameraViewModel
 import com.ryanbarry.questlog.ui.detail.GameDetailRoute
 import com.ryanbarry.questlog.ui.detail.GameDetailViewModel
 import com.ryanbarry.questlog.ui.editor.GameEditorRoute
@@ -55,7 +57,19 @@ fun QuestlogNavHost(
             GameEditorRoute(
                 viewModel = viewModel(factory = GameEditorViewModel.factory(container)),
                 onClose = { navController.popBackStack() },
-                onTakePhoto = { },
+                onTakePhoto = { navController.navigate(CameraRoute) },
+            )
+        }
+
+        composable<CameraRoute> {
+            CameraRoute(
+                viewModel = viewModel(factory = CameraViewModel.factory(container)),
+                onPhotoCaptured = { path ->
+                    // Return the result to the editor through its SavedStateHandle, then go back to it.
+                    navController.previousBackStackEntry?.savedStateHandle?.set(GameEditorViewModel.CAPTURED_PHOTO_KEY, path)
+                    navController.popBackStack()
+                },
+                onBack = { navController.popBackStack() },
             )
         }
 
