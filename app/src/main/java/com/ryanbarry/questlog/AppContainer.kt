@@ -10,6 +10,7 @@ import com.ryanbarry.questlog.sensors.AndroidDeviceSensors
 import com.ryanbarry.questlog.sensors.DeviceSensors
 import com.ryanbarry.questlog.work.AndroidReminderNotifier
 import com.ryanbarry.questlog.work.ReminderScheduler
+import java.io.File
 
 /**
  * Manual dependency injection: one place that builds the app's long-lived objects.
@@ -30,7 +31,7 @@ class DefaultAppContainer(context: Context) : AppContainer {
         OfflineGameRepository(QuestlogDatabase.getInstance(appContext))
     }
 
-    override val photoStorage: PhotoStorage by lazy { PhotoStorage(appContext) }
+    override val photoStorage: PhotoStorage by lazy { PhotoStorage(File(appContext.filesDir, "covers")) }
 
     override val deviceSensors: DeviceSensors by lazy { AndroidDeviceSensors(appContext) }
 
