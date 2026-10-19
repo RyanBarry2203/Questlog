@@ -1,0 +1,76 @@
+package com.ryanbarry.questlog.ui.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import com.ryanbarry.questlog.AppContainer
+import com.ryanbarry.questlog.ui.detail.GameDetailRoute
+import com.ryanbarry.questlog.ui.detail.GameDetailViewModel
+import com.ryanbarry.questlog.ui.editor.GameEditorRoute
+import com.ryanbarry.questlog.ui.editor.GameEditorViewModel
+import com.ryanbarry.questlog.ui.library.LibraryRoute
+import com.ryanbarry.questlog.ui.library.LibraryViewModel
+import com.ryanbarry.questlog.ui.session.SessionEditorRoute
+import com.ryanbarry.questlog.ui.session.SessionEditorViewModel
+import com.ryanbarry.questlog.ui.stats.StatsRoute
+import com.ryanbarry.questlog.ui.stats.StatsViewModel
+
+/**
+ * The app's navigation graph. Library is the start destination; every other screen is reached
+ * from it and returns with popBackStack, so the system back button and the in-app back/cancel
+ * buttons always behave the same way.
+ */
+@Composable
+fun QuestlogNavHost(
+    container: AppContainer,
+    modifier: Modifier = Modifier,
+    navController: NavHostController = rememberNavController(),
+) {
+    NavHost(navController = navController, startDestination = LibraryRoute, modifier = modifier) {
+
+        composable<LibraryRoute> {
+            LibraryRoute(
+                viewModel = viewModel(factory = LibraryViewModel.factory(container)),
+                onAddGame = { navController.navigate(GameEditorRoute()) },
+                onOpenGame = { id -> navController.navigate(GameDetailRoute(id)) },
+                onOpenStats = { navController.navigate(StatsRoute) },
+            )
+        }
+
+        composable<GameDetailRoute> {
+            GameDetailRoute(
+                viewModel = viewModel(factory = GameDetailViewModel.factory(container)),
+                onBack = { navController.popBackStack() },
+                onEditGame = { id -> navController.navigate(GameEditorRoute(id)) },
+                onAddSession = { gameId -> navController.navigate(SessionEditorRoute(gameId)) },
+                onEditSession = { gameId, sessionId -> navController.navigate(SessionEditorRoute(gameId, sessionId)) },
+            )
+        }
+
+        composable<GameEditorRoute> {
+            GameEditorRoute(
+                viewModel = viewModel(factory = GameEditorViewModel.factory(container)),
+                onClose = { navController.popBackStack() },
+                onTakePhoto = { },
+            )
+        }
+
+        composable<SessionEditorRoute> {
+            SessionEditorRoute(
+                viewModel = viewModel(factory = SessionEditorViewModel.factory(container)),
+                onClose = { navController.popBackStack() },
+            )
+        }
+
+        composable<StatsRoute> {
+            StatsRoute(
+                viewModel = viewModel(factory = StatsViewModel.factory(container)),
+                onBack = { navController.popBackStack() },
+            )
+        }
+    }
+}
