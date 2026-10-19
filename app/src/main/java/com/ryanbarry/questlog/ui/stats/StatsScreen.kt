@@ -1,5 +1,24 @@
 package com.ryanbarry.questlog.ui.stats
 
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.core.content.ContextCompat
+import com.ryanbarry.questlog.work.ReminderCheckStatus
+import com.ryanbarry.questlog.work.StaleGameReminderWorker
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,21 +55,44 @@ import com.ryanbarry.questlog.ui.common.formatPlayTime
 import java.util.Locale
 
 @Composable
-fun StatsRoute(
-    viewModel: StatsViewModel,
-    onBack: () -> Unit,
-    extraContent: @Composable () -> Unit = {},
-) {
+fun StatsRoute(viewModel: StatsViewModel, onBack: () -> Unit) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    StatsScreen(uiState, onBack, extraContent)
+    val context = LocalContext.current
+    var notificationsAllowed by remember { mutableStateOf(notificationsPermitted(context)) }
+
+    // Reminders still run without notification permission; the result just only shows on this screen.
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notificationsAllowed = granted
+        viewModel.setRemindersEnabled(true)
+    }
+
+    StatsScreen(
+        uiState = uiState,
+        notificationsAllowed = notificationsAllowed,
+        onBack = onBack,
+        onRemindersToggle = { enabled ->
+            if (enabled && !notificationsAllowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                viewModel.setRemindersEnabled(enabled)
+            }
+        },
+        onCheckNow = viewModel::runCheckNow,
+    )
 }
+
+private fun notificationsPermitted(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun StatsScreen(
     uiState: StatsUiState,
+    notificationsAllowed: Boolean,
     onBack: () -> Unit,
-    extraContent: @Composable () -> Unit = {},
+    onRemindersToggle: (Boolean) -> Unit,
+    onCheckNow: () -> Unit,
 ) {
     Scaffold(
         topBar = {
@@ -116,7 +158,58 @@ fun StatsScreen(
                 }
             }
 
-            extraContent()
+            ReminderCard(uiState, notificationsAllowed, onRemindersToggle, onCheckNow)
+        }
+    }
+}
+
+@Composable
+private fun ReminderCard(
+    uiState: StatsUiState,
+    notificationsAllowed: Boolean,
+    onRemindersToggle: (Boolean) -> Unit,
+    onCheckNow: () -> Unit,
+) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Backlog reminders", style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Daily check for games you're playing but haven't logged in " +
+                        "${StaleGameReminderWorker.STALE_AFTER_DAYS} days",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f).padding(end = 12.dp),
+                )
+                Switch(
+                    checked = uiState.remindersEnabled,
+                    onCheckedChange = onRemindersToggle,
+                    modifier = Modifier.semantics { contentDescription = "Daily backlog reminders" },
+                )
+            }
+            if (!notificationsAllowed) {
+                Text(
+                    "Notifications are off for Questlog, so results only appear here.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            OutlinedButton(onClick = onCheckNow, enabled = uiState.lastCheck != ReminderCheckStatus.Running) {
+                Text("Check now")
+            }
+            val result = when (val check = uiState.lastCheck) {
+                null -> null
+                ReminderCheckStatus.Running -> "Checking your library..."
+                ReminderCheckStatus.Failed -> "The check failed. Try again."
+                is ReminderCheckStatus.Finished -> if (check.staleTitles.isEmpty()) {
+                    "All caught up: every game you're playing has recent activity."
+                } else {
+                    "Waiting for you: ${check.staleTitles.joinToString()}" +
+                        if (check.notified) " (notification sent)" else ""
+                }
+            }
+            if (result != null) {
+                Text(result, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("reminderResult"))
+            }
         }
     }
 }

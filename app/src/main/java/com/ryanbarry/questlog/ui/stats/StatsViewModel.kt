@@ -8,9 +8,11 @@ import com.ryanbarry.questlog.AppContainer
 import com.ryanbarry.questlog.data.local.GameStatus
 import com.ryanbarry.questlog.data.local.GameSummary
 import com.ryanbarry.questlog.data.repository.GameRepository
+import com.ryanbarry.questlog.work.ReminderCheckStatus
+import com.ryanbarry.questlog.work.ReminderScheduler
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 /** Numbers computed from the whole library. A plain function of the data, so it is easy to unit test. */
@@ -44,17 +46,32 @@ data class LibraryStats(
 data class StatsUiState(
     val isLoading: Boolean = true,
     val stats: LibraryStats? = null,
+    val remindersEnabled: Boolean = false,
+    val lastCheck: ReminderCheckStatus? = null,
 )
 
-class StatsViewModel(repository: GameRepository) : ViewModel() {
+class StatsViewModel(
+    repository: GameRepository,
+    private val scheduler: ReminderScheduler,
+) : ViewModel() {
 
-    val uiState: StateFlow<StatsUiState> = repository.observeLibrary()
-        .map { StatsUiState(isLoading = false, stats = LibraryStats.from(it)) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StatsUiState())
+    val uiState: StateFlow<StatsUiState> = combine(
+        repository.observeLibrary(),
+        scheduler.remindersEnabled,
+        scheduler.lastManualCheck,
+    ) { games, enabled, lastCheck ->
+        StatsUiState(isLoading = false, stats = LibraryStats.from(games), remindersEnabled = enabled, lastCheck = lastCheck)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StatsUiState())
+
+    fun setRemindersEnabled(enabled: Boolean) {
+        if (enabled) scheduler.enableDailyReminders() else scheduler.disableDailyReminders()
+    }
+
+    fun runCheckNow() = scheduler.runCheckNow()
 
     companion object {
         fun factory(container: AppContainer) = viewModelFactory {
-            initializer { StatsViewModel(container.gameRepository) }
+            initializer { StatsViewModel(container.gameRepository, container.reminderScheduler) }
         }
     }
 }

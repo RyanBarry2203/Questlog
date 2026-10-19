@@ -1,12 +1,15 @@
 package com.ryanbarry.questlog
 
 import android.content.Context
+import androidx.work.WorkManager
 import com.ryanbarry.questlog.data.local.QuestlogDatabase
 import com.ryanbarry.questlog.data.photo.PhotoStorage
 import com.ryanbarry.questlog.data.repository.GameRepository
 import com.ryanbarry.questlog.data.repository.OfflineGameRepository
 import com.ryanbarry.questlog.sensors.AndroidDeviceSensors
 import com.ryanbarry.questlog.sensors.DeviceSensors
+import com.ryanbarry.questlog.work.AndroidReminderNotifier
+import com.ryanbarry.questlog.work.ReminderScheduler
 
 /**
  * Manual dependency injection: one place that builds the app's long-lived objects.
@@ -16,6 +19,8 @@ interface AppContainer {
     val gameRepository: GameRepository
     val photoStorage: PhotoStorage
     val deviceSensors: DeviceSensors
+    val reminderNotifier: AndroidReminderNotifier
+    val reminderScheduler: ReminderScheduler
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -28,4 +33,9 @@ class DefaultAppContainer(context: Context) : AppContainer {
     override val photoStorage: PhotoStorage by lazy { PhotoStorage(appContext) }
 
     override val deviceSensors: DeviceSensors by lazy { AndroidDeviceSensors(appContext) }
+
+    override val reminderNotifier: AndroidReminderNotifier by lazy { AndroidReminderNotifier(appContext) }
+
+    // Lazy so WorkManager is first touched after the Application has supplied its configuration.
+    override val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(WorkManager.getInstance(appContext)) }
 }
