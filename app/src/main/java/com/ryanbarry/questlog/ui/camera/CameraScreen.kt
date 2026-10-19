@@ -62,6 +62,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ryanbarry.questlog.R
+import com.ryanbarry.questlog.sensors.LightLevel
 import java.io.File
 
 /**
@@ -131,28 +132,45 @@ fun CameraRoute(
                 },
             )
         }
-        else -> CameraPreviewScreen(
-            uiState = uiState,
-            flashMode = flashModeFor(uiState.flashSetting),
-            onCycleFlash = viewModel::cycleFlash,
-            onStartCapture = viewModel::startCapture,
-            onCaptureSaved = viewModel::onCaptureSaved,
-            onCaptureFailed = viewModel::onCaptureFailed,
-            onCameraUnavailable = viewModel::onCameraUnavailable,
-            onErrorShown = viewModel::errorShown,
-            onBack = onBack,
-        )
+        else -> {
+            val lightLevel by viewModel.lightLevel.collectAsStateWithLifecycle()
+            CameraPreviewScreen(
+                uiState = uiState,
+                flashMode = cameraXFlashMode(resolveFlash(uiState.flashSetting, lightLevel)),
+                onCycleFlash = viewModel::cycleFlash,
+                onStartCapture = viewModel::startCapture,
+                onCaptureSaved = viewModel::onCaptureSaved,
+                onCaptureFailed = viewModel::onCaptureFailed,
+                onCameraUnavailable = viewModel::onCameraUnavailable,
+                onErrorShown = viewModel::errorShown,
+                onBack = onBack,
+                overlay = { LightChip(viewModel.hasLightSensor, lightLevel, uiState.flashSetting) },
+            )
+        }
+    }
+}
+
+/** Tells the user what the light sensor sees and what that means for the flash. */
+@Composable
+private fun LightChip(hasLightSensor: Boolean, lightLevel: LightLevel?, flashSetting: FlashSetting) {
+    val text = when {
+        flashSetting != FlashSetting.AUTO -> "Flash ${flashSetting.label.lowercase()} (manual)"
+        !hasLightSensor -> "No light sensor: using camera auto flash"
+        lightLevel == null -> "Measuring light..."
+        else -> lightLevel.description
+    }
+    Surface(color = Color.Black.copy(alpha = 0.55f), contentColor = Color.White, shape = MaterialTheme.shapes.small) {
+        Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
     }
 }
 
 private fun isCameraPermissionGranted(context: android.content.Context) =
     ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
-/** Maps the user's flash choice onto CameraX's flash modes. */
-fun flashModeFor(setting: FlashSetting): Int = when (setting) {
-    FlashSetting.AUTO -> ImageCapture.FLASH_MODE_AUTO
-    FlashSetting.ON -> ImageCapture.FLASH_MODE_ON
-    FlashSetting.OFF -> ImageCapture.FLASH_MODE_OFF
+private fun cameraXFlashMode(flash: EffectiveFlash): Int = when (flash) {
+    EffectiveFlash.CAMERA_AUTO -> ImageCapture.FLASH_MODE_AUTO
+    EffectiveFlash.ON -> ImageCapture.FLASH_MODE_ON
+    EffectiveFlash.OFF -> ImageCapture.FLASH_MODE_OFF
 }
 
 @Composable

@@ -35,7 +35,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -63,6 +67,14 @@ fun LibraryRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val randomPick by viewModel.randomPick.collectAsStateWithLifecycle()
 
+    // Accelerometer on only while this screen is at least STARTED; off when you leave it or the app.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.listenForShakes()
+        }
+    }
+
     LibraryScreen(
         uiState = uiState,
         onFilterChange = viewModel::onFilterChange,
@@ -71,6 +83,20 @@ fun LibraryRoute(
         onAddGame = onAddGame,
         onOpenGame = onOpenGame,
         onOpenStats = onOpenStats,
+        headerContent = {
+            if (!uiState.libraryIsEmpty && !uiState.isLoading) {
+                Text(
+                    text = if (viewModel.shakeAvailable) {
+                        "Can't decide? Shake your phone to pick a backlog game."
+                    } else {
+                        "Shake-to-pick needs an accelerometer. Use the dice button instead."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                )
+            }
+        },
     )
 
     randomPick?.let { pick ->

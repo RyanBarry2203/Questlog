@@ -10,6 +10,7 @@ import com.ryanbarry.questlog.AppContainer
 import com.ryanbarry.questlog.data.local.GameStatus
 import com.ryanbarry.questlog.data.local.GameSummary
 import com.ryanbarry.questlog.data.repository.GameRepository
+import com.ryanbarry.questlog.sensors.DeviceSensors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -38,8 +39,12 @@ data class LibraryUiState(
 class LibraryViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val repository: GameRepository,
+    private val sensors: DeviceSensors,
     private val random: Random = Random.Default,
 ) : ViewModel() {
+
+    /** Without an accelerometer the dice button in the top bar still works; the hint just changes. */
+    val shakeAvailable: Boolean = sensors.hasAccelerometer
 
     // Filter and search text live in SavedStateHandle, so they survive rotation and process death.
     private val statusFilter = savedStateHandle.getStateFlow<GameStatus?>(KEY_FILTER, null)
@@ -83,6 +88,17 @@ class LibraryViewModel(
         _randomPick.value = null
     }
 
+    /**
+     * Shake the phone to roll a random backlog game. The screen calls this inside repeatOnLifecycle,
+     * so the accelerometer is only registered while the Library is visible. Shakes are ignored
+     * while a pick dialog is already open, so one shake can't stack dialogs.
+     */
+    suspend fun listenForShakes() {
+        sensors.shakeEvents().collect {
+            if (_randomPick.value == null && !uiState.value.isLoading) pickRandomBacklogGame()
+        }
+    }
+
     companion object {
         private const val KEY_FILTER = "statusFilter"
         private const val KEY_QUERY = "query"
@@ -96,7 +112,7 @@ class LibraryViewModel(
         }
 
         fun factory(container: AppContainer) = viewModelFactory {
-            initializer { LibraryViewModel(createSavedStateHandle(), container.gameRepository) }
+            initializer { LibraryViewModel(createSavedStateHandle(), container.gameRepository, container.deviceSensors) }
         }
     }
 }

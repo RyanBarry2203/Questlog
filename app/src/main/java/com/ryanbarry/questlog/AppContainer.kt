@@ -5,6 +5,8 @@ import com.ryanbarry.questlog.data.local.QuestlogDatabase
 import com.ryanbarry.questlog.data.photo.PhotoStorage
 import com.ryanbarry.questlog.data.repository.GameRepository
 import com.ryanbarry.questlog.data.repository.OfflineGameRepository
+import com.ryanbarry.questlog.sensors.AndroidDeviceSensors
+import com.ryanbarry.questlog.sensors.DeviceSensors
 
 /**
  * Manual dependency injection: one place that builds the app's long-lived objects.
@@ -13,6 +15,7 @@ import com.ryanbarry.questlog.data.repository.OfflineGameRepository
 interface AppContainer {
     val gameRepository: GameRepository
     val photoStorage: PhotoStorage
+    val deviceSensors: DeviceSensors
 }
 
 class DefaultAppContainer(context: Context) : AppContainer {
@@ -23,4 +26,6 @@ class DefaultAppContainer(context: Context) : AppContainer {
     }
 
     override val photoStorage: PhotoStorage by lazy { PhotoStorage(appContext) }
+
+    override val deviceSensors: DeviceSensors by lazy { AndroidDeviceSensors(appContext) }
 }
