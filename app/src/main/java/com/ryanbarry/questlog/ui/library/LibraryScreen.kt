@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -45,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ryanbarry.questlog.R
@@ -161,19 +163,21 @@ fun LibraryScreen(
                         onAction = onAddGame,
                     )
                 }
-                else -> {
+                uiState.noMatches -> {
                     SearchAndFilters(uiState, onQueryChange, onFilterChange)
-                    if (uiState.noMatches) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            EmptyState(
-                                icon = painterResource(R.drawable.ic_controller),
-                                title = "No matching games",
-                                message = "Try a different search or filter.",
-                            )
-                        }
-                    } else {
-                        GameGrid(uiState.visibleGames, onOpenGame)
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        EmptyState(
+                            icon = painterResource(R.drawable.ic_controller),
+                            title = "No matching games",
+                            message = "Try a different search or filter.",
+                        )
                     }
+                }
+                // Search and filters sit inside the grid so they scroll away with the games.
+                // In landscape this leaves the short screen height for the games themselves.
+                else -> GameGrid(uiState.visibleGames, onOpenGame) {
+                    // The grid already pads its sides, so the header adds no side padding of its own.
+                    Column { SearchAndFilters(uiState, onQueryChange, onFilterChange, sidePadding = 0.dp) }
                 }
             }
         }
@@ -185,6 +189,7 @@ private fun SearchAndFilters(
     uiState: LibraryUiState,
     onQueryChange: (String) -> Unit,
     onFilterChange: (GameStatus?) -> Unit,
+    sidePadding: Dp = 16.dp,
 ) {
     OutlinedTextField(
         value = uiState.query,
@@ -201,11 +206,11 @@ private fun SearchAndFilters(
         singleLine = true,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = sidePadding)
             .testTag("librarySearch"),
     )
     LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = sidePadding, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item {
@@ -228,14 +233,20 @@ private fun SearchAndFilters(
 
 /** Adaptive grid: two columns on a portrait phone, more as the width grows in landscape. */
 @Composable
-private fun GameGrid(games: List<GameSummary>, onOpenGame: (Long) -> Unit) {
+private fun GameGrid(
+    games: List<GameSummary>,
+    onOpenGame: (Long) -> Unit,
+    header: @Composable () -> Unit,
+) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 150.dp),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 88.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxSize().testTag("gameGrid"),
     ) {
+        // The header spans every column, so it sits above the cards and scrolls with them.
+        item(key = "header", span = { GridItemSpan(maxLineSpan) }) { header() }
         items(games, key = { it.game.id }) { summary ->
             GameCard(summary, onClick = { onOpenGame(summary.game.id) })
         }
