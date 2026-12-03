@@ -44,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -134,8 +136,11 @@ fun GameDetailScreen(
         },
         floatingActionButton = {
             if (game != null) {
+                // The extended FAB doesn't expose its text label to accessibility services,
+                // so give it a content description that TalkBack (and UI tests) can find.
                 ExtendedFloatingActionButton(
                     onClick = { onAddSession(game.id) },
+                    modifier = Modifier.semantics { contentDescription = "Log session" },
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                     text = { Text("Log session") },
                 )

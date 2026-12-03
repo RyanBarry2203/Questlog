@@ -2,8 +2,10 @@ package com.ryanbarry.questlog.ui
 
 import android.content.Context
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -78,19 +80,30 @@ class AddGameFlowTest {
         composeRule.onNodeWithText("Nintendo Switch").performClick()
         composeRule.onNodeWithText("Add to library").performClick()
 
+        // Saving runs off the main thread, so wait until the editor has closed.
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodes(hasText("Add to library")).fetchSemanticsNodes().isEmpty()
+        }
+
         // Back on the library with the new game in the grid, still in the Backlog.
         composeRule.onNodeWithText("Celeste").assertExists().performClick()
         composeRule.onNodeWithText("Backlog").assertExists()
 
+        // The detail screen loads from Room off the main thread, so wait for it before tapping.
+        composeRule.waitUntil(5_000) {
+            composeRule.onAllNodes(hasContentDescription("Log session")).fetchSemanticsNodes().isNotEmpty()
+        }
+
         // Log a session: the game moves to Playing and the time shows on the detail screen.
-        composeRule.onNode(hasText("Log session") and hasClickAction()).performClick()
+        composeRule.onNodeWithContentDescription("Log session").performClick()
         composeRule.onNodeWithTag("minutesField").performTextInput("45")
         composeRule.onNode(hasText("Log session") and hasClickAction()).performClick()
 
         composeRule.waitUntil(5_000) {
             composeRule.onAllNodesWithTextExists("Playing")
         }
-        composeRule.onNodeWithText("45m").assertExists()
+        // 45m shows twice: in the game's total time played and in the new session's row.
+        composeRule.onAllNodesWithText("45m")[0].assertExists()
     }
 
     @Test
