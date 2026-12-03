@@ -54,7 +54,6 @@ class GameEditorViewModel(
 
     init {
         if (gameId != NEW_ID) loadGame()
-        observeCapturedPhoto()
     }
 
     private fun loadGame() = viewModelScope.launch {
@@ -72,19 +71,6 @@ class GameEditorViewModel(
                     rating = game.rating,
                     coverPhotoPath = game.coverPhotoPath,
                 )
-            }
-        }
-    }
-
-    /**
-     * The camera screen hands its result back by writing the photo path into this
-     * destination's SavedStateHandle (the same handle this ViewModel receives).
-     */
-    private fun observeCapturedPhoto() = viewModelScope.launch {
-        savedStateHandle.getStateFlow<String?>(CAPTURED_PHOTO_KEY, null).collect { path ->
-            if (path != null) {
-                onPhotoCaptured(path)
-                savedStateHandle[CAPTURED_PHOTO_KEY] = null
             }
         }
     }

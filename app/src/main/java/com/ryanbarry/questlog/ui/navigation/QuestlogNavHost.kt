@@ -1,7 +1,10 @@
 package com.ryanbarry.questlog.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -53,9 +56,23 @@ fun QuestlogNavHost(
             )
         }
 
-        composable<GameEditorRoute> {
+        composable<GameEditorRoute> { entry ->
+            val editorViewModel: GameEditorViewModel = viewModel(factory = GameEditorViewModel.factory(container))
+
+            // The camera writes the photo path into this back stack entry's own SavedStateHandle.
+            // That is a different handle from the ViewModel's, so read it here and pass it on.
+            val capturedPhoto by entry.savedStateHandle
+                .getStateFlow<String?>(GameEditorViewModel.CAPTURED_PHOTO_KEY, null)
+                .collectAsStateWithLifecycle()
+            LaunchedEffect(capturedPhoto) {
+                capturedPhoto?.let { path ->
+                    editorViewModel.onPhotoCaptured(path)
+                    entry.savedStateHandle[GameEditorViewModel.CAPTURED_PHOTO_KEY] = null
+                }
+            }
+
             GameEditorRoute(
-                viewModel = viewModel(factory = GameEditorViewModel.factory(container)),
+                viewModel = editorViewModel,
                 onClose = { navController.popBackStack() },
                 onTakePhoto = { navController.navigate(CameraRoute) },
             )
