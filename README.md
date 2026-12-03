@@ -7,7 +7,7 @@ A game backlog tracker for Android, inspired by Backloggd. Built with Kotlin, Je
 | Student | Ryan Barry |
 | Module | Mobile Applications (ATU Sligo) |
 | Repository | https://github.com/RyanBarry2203/Questlog |
-| Clickable prototype | _Add the public, view-only Penpot link here_ |
+| Clickable prototype | https://ryanbarry2203.github.io/questlog-prototype/ (view only, no sign in) |
 
 ## Purpose and intended user
 
@@ -223,11 +223,29 @@ Run instrumented tests (needs an emulator or phone): right-click `app/src/androi
 | Suite | Tests | Result |
 |---|---|---|
 | Unit tests | 37 | All passed (`gradlew testDebugUnitTest`) |
-| Instrumented tests | 12 | _Record the result after running them in Android Studio_ |
+| Instrumented tests | 12 | All passed (`gradlew connectedDebugAndroidTest`, Pixel 7 emulator, API 35) |
 
 ## Screenshots
 
-_Add labelled screenshots here: portrait, landscape, light mode and dark mode._
+Taken on the Pixel 7 emulator (API 35).
+
+**Portrait, light**
+
+| Library | Game detail | Add game (validation) | Log session | Stats | Camera (low light) |
+|---|---|---|---|---|---|
+| <img src="docs/screenshots/library-portrait-light.png" width="140"> | <img src="docs/screenshots/detail-portrait-light.png" width="140"> | <img src="docs/screenshots/add-game-validation.png" width="140"> | <img src="docs/screenshots/log-session.png" width="140"> | <img src="docs/screenshots/stats-portrait-light.png" width="140"> | <img src="docs/screenshots/camera-low-light.png" width="140"> |
+
+**Portrait, dark**
+
+| Library | Game detail |
+|---|---|
+| <img src="docs/screenshots/library-portrait-dark.png" width="140"> | <img src="docs/screenshots/detail-portrait-dark.png" width="140"> |
+
+**Landscape**
+
+| Library, light | Game detail (two panes), light | Library, dark |
+|---|---|---|
+| <img src="docs/screenshots/library-landscape-light.png" width="300"> | <img src="docs/screenshots/detail-landscape-light.png" width="300"> | <img src="docs/screenshots/library-landscape-dark.png" width="300"> |
 
 ## Responsive layouts and themes
 
