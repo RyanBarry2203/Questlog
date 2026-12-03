@@ -269,10 +269,9 @@ private fun GameCard(summary: GameSummary, onClick: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatusBadge(game.status)
-                if (game.rating != null) RatingStars(game.rating, starSize = 14.dp)
-            }
+            // Stars go on their own line: next to a wide badge such as Completed they were cut off on narrow cards.
+            StatusBadge(game.status)
+            if (game.rating != null) RatingStars(game.rating, starSize = 14.dp)
         }
     }
 }
