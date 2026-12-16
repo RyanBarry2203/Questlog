@@ -7,7 +7,7 @@ A game backlog tracker for Android, inspired by Backloggd. Built with Kotlin, Je
 | Student | Ryan Barry |
 | Module | Mobile Applications (ATU Sligo) |
 | Repository | https://github.com/RyanBarry2203/Questlog |
-| Clickable prototype | https://ryanbarry2203.github.io/questlog-prototype/ (view only, no sign in) |
+| Clickable prototype | [Questlog prototype on Penpot](https://design.penpot.app/?screen=viewer&file-id=5b5434ad-cdfe-80c3-8009-112f7e38bc70&page-id=5b5434ad-cdfe-80c3-8009-112f7e38bc71&section=interactions&index=0&share-id=0ebc0e03-e49b-4b09-9816-e9e298639e10) (view only, no sign in) |
 
 ## Purpose and intended user
 
